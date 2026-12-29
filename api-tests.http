@@ -1,13 +1,17 @@
 @baseUrl = http://localhost:8081
 
-### Create a product (run first; saves its ID for the following requests)
+### Create a product (run first; saves its ID)
 POST {{baseUrl}}/products
 Content-Type: application/json
 
 {
   "name": "Wireless Mouse",
+  "description": "Wireless ergonomic mouse",
   "category": "Accessories",
+  "image": "https://example.test/mouse.png",
   "price": 24.99,
+  "ratingRate": 4.5,
+  "ratingCount": 20,
   "quantity": 15
 }
 
@@ -16,61 +20,68 @@ Content-Type: application/json
 ### Get all products
 GET {{baseUrl}}/products
 
-### Get the product created above
+### Get one product
 GET {{baseUrl}}/products/{{productId}}
 
-### Update the product created above
+### Update a product (PUT requires name and price; nullable metadata may be omitted)
 PUT {{baseUrl}}/products/{{productId}}
 Content-Type: application/json
 
 {
   "name": "Wireless Mouse - Updated",
+  "description": "Updated description",
   "category": "Accessories",
+  "image": "https://example.test/mouse-updated.png",
   "price": 27.50,
+  "ratingRate": 4.7,
+  "ratingCount": 25,
   "quantity": 20
 }
 
-### Invalid create: blank name and negative price and quantity (expect 400)
+### Search by partial name, paginate, and sort
+GET {{baseUrl}}/products/search?name=mouse&page=0&size=10&sortBy=price&direction=asc
+
+### Filter by category (case-insensitive)
+GET {{baseUrl}}/products/category/accessories?page=0&size=10&sortBy=name&direction=asc
+
+### Filter by inclusive price range
+GET {{baseUrl}}/products/price-range?min=10&max=100&page=0&size=10&sortBy=price&direction=desc
+
+### Import and persist Fake Store products (safe to repeat)
+POST {{baseUrl}}/products/import
+
+### Invalid create: blank name, negative price/quantity, and out-of-range rating (expect 400)
 POST {{baseUrl}}/products
 Content-Type: application/json
 
 {
   "name": " ",
-  "category": "Accessories",
   "price": -1,
+  "ratingRate": 5.1,
   "quantity": -1
 }
 
-### Invalid update: negative price and quantity (expect 400)
-PUT {{baseUrl}}/products/{{productId}}
-Content-Type: application/json
+### Invalid range (expect 400)
+GET {{baseUrl}}/products/price-range?min=100&max=10
 
-{
-  "name": "Wireless Mouse",
-  "category": "Accessories",
-  "price": -1,
-  "quantity": -1
-}
+### Invalid sort field (expect 400)
+GET {{baseUrl}}/products/search?name=mouse&sortBy=notAProductField
 
-### Get a product with a missing ID (expect 404)
+### Missing product (expect 404)
 GET {{baseUrl}}/products/-1
 
-### Update a product with a missing ID (expect 404)
+### Update missing product (expect 404)
 PUT {{baseUrl}}/products/-1
 Content-Type: application/json
 
 {
   "name": "Missing Product",
-  "category": "Accessories",
   "price": 10,
   "quantity": 1
 }
 
-### Delete a product with a missing ID (expect 404)
+### Delete missing product (expect 404)
 DELETE {{baseUrl}}/products/-1
 
-### Delete the product created above (expect 204)
+### Delete the created product (expect 204)
 DELETE {{baseUrl}}/products/{{productId}}
-
-### Confirm the deleted product is missing (expect 404)
-GET {{baseUrl}}/products/{{productId}}
